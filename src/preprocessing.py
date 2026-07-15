@@ -17,7 +17,6 @@ Usage:
     X_train, X_test, y_train, y_test, feature_names = prep.run("data/telco_churn.csv")
 """
 
-import os
 import warnings
 import logging
 from pathlib import Path

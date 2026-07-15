@@ -12,13 +12,13 @@ Features:
 
 Usage:
     # Check for drift only
-    python src/mlops_pipeline.py --check-drift --data data/new_data.csv
+    python -m src.mlops_pipeline --check-drift --data data/new_data.csv
 
     # Full retrain
-    python src/mlops_pipeline.py --retrain --data data/new_data.csv
+    python -m src.mlops_pipeline --retrain --data data/new_data.csv
 
     # Force retrain regardless of drift
-    python src/mlops_pipeline.py --retrain --force
+    python -m src.mlops_pipeline --retrain --force
 """
 
 import argparse
@@ -29,10 +29,7 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 
-import joblib
 import numpy as np
-import pandas as pd
-from sklearn.metrics import f1_score
 
 warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
@@ -254,7 +251,6 @@ class RetrainingPipeline:
     def run(self, csv_path: str, force: bool = False) -> None:
         from src.preprocessing import ChurnPreprocessor
         from src.train import ChurnTrainer
-        from src.evaluate import ModelEvaluator
 
         logger.info("── MLOps Retraining Pipeline ─────────────────────────")
 

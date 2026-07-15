@@ -5,7 +5,6 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Scikit-learn](https://img.shields.io/badge/Scikit--learn-1.4+-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)](https://scikit-learn.org)
 [![React](https://img.shields.io/badge/React-18+-61DAFB?style=flat-square&logo=react&logoColor=black)](https://reactjs.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
 ---
 
@@ -52,10 +51,8 @@ ChurnSense/
 │   │   │   ├── MetricCards.jsx
 │   │   │   ├── RiskDistribution.jsx
 │   │   │   └── CustomerModal.jsx
-│   │   ├── hooks/
-│   │   │   └── useChurnData.js
 │   │   ├── utils/
-│   │   │   └── formatters.js
+│   │   │   └── mockData.js
 │   │   └── App.jsx
 │   ├── package.json
 │   └── index.html
@@ -70,8 +67,8 @@ ChurnSense/
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/ChurnSense.git
-cd ChurnSense
+git clone https://github.com/aryan12375/churnsense-customer-churn.git
+cd churnsense-customer-churn
 pip install -r requirements.txt
 ```
 
@@ -87,13 +84,13 @@ data/telco_churn.csv
 
 ```bash
 # Step 1 — Preprocess, train all models, evaluate, explain
-python src/train.py
+python -m src.train
 
 # Step 2 — Generate SHAP visualisations
-python src/shap_explain.py
+python -m src.shap_explain
 
 # Step 3 — (Optional) Trigger manual retrain with drift check
-python src/mlops_pipeline.py --check-drift
+python -m src.mlops_pipeline --check-drift
 ```
 
 ### 4. Launch the dashboard
@@ -111,13 +108,13 @@ npm run dev
 
 | Model | ROC-AUC | F1-Score | Training Time |
 |---|---|---|---|
-| Logistic Regression | 0.81 | 0.59 | ~1s |
-| SVM | 0.79 | 0.57 | ~8s |
-| Random Forest | 0.84 | 0.61 | ~12s |
-| Gradient Boosting  | **0.86** | **0.63** | ~18s |
-| ANN (PyTorch) | 0.85 | 0.62 | ~45s |
+| Logistic Regression ⭐ | **0.8448** | 0.6167 | 0.26s |
+| SVM | 0.8255 | **0.6186** | 14.04s |
+| Random Forest | 0.8322 | 0.5844 | 1.59s |
+| Gradient Boosting | 0.8358 | 0.5920 | 5.23s |
+| ANN (PyTorch) | 0.8119 | 0.6065 | 18.99s |
 
-> **Champion model**: Gradient Boosting — best ROC-AUC and F1, strong on imbalanced data, fastest to explain with SHAP.
+> **Champion model**: Logistic Regression — highest ROC-AUC in the saved 2026-03-17 run. SVM has the highest F1-score in that run.
 
 ---
 
@@ -147,9 +144,22 @@ The top predictors driving churn, in order of impact:
 ## Architecture Decisions
 
 - **SMOTE over class_weight** — better recall on the minority churn class in benchmarks
-- **Gradient Boosting as champion** — outperforms Random Forest on this dataset; interpretable with SHAP unlike SVM or ANN
+- **Logistic Regression as current champion** — highest ROC-AUC in the saved run, fast to train, and directly interpretable
 - **ANN as challenger** — PyTorch MLP captures non-linear interactions; tracked alongside GB for ongoing comparison
 - **React dashboard over Streamlit** — more appropriate for a real business stakeholder tool; supports proper state management and deployment
+
+---
+
+## Verification
+
+The repository includes lightweight integrity tests that do not retrain models
+or rewrite generated reports:
+
+```bash
+pytest tests/ -v
+ruff check src/
+cd dashboard && npm run build
+```
 
 ---
 
@@ -164,4 +174,4 @@ Guided by **Dr. Narendra V G**, MIT Manipal
 
 ## License
 
-MIT — free to use, adapt, and build on.
+No license file is included in this repository copy.

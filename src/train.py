@@ -7,13 +7,13 @@ and saves the champion model.
 Models:
   • Logistic Regression  (baseline, interpretable)
   • Random Forest        (ensemble bagging)
-  • Gradient Boosting    (ensemble boosting — champion)
+  • Gradient Boosting    (ensemble boosting)
   • SVM                  (margin-based baseline)
   • ANN                  (PyTorch deep learning — challenger)
 
 Usage:
-    python src/train.py
-    python src/train.py --skip-ann      # skip the PyTorch model
+    python -m src.train
+    python -m src.train --skip-ann      # skip the PyTorch model
 """
 
 import argparse
@@ -27,10 +27,8 @@ from pathlib import Path
 import joblib
 import mlflow
 import mlflow.sklearn
-import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
-import seaborn as sns
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
@@ -180,7 +178,6 @@ class ChurnTrainer:
         fig, axes = plt.subplots(1, 2, figsize=(14, 6))
         fig.patch.set_facecolor("#0F1117")
 
-        palette_base  = "#1C2130"
         palette_highlight = "#6C63FF"
         champion_color    = "#00E5A0"
 

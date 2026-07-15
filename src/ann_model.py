@@ -157,8 +157,6 @@ class ANNChurnModel:
 
         # Class-weighted loss
         pos_weight = torch.tensor([(y == 0).sum() / max((y == 1).sum(), 1)], dtype=torch.float32).to(DEVICE)
-        criterion  = nn.BCELoss()  # sigmoid already applied in forward
-
         self.model = _ChurnNet(self.input_dim).to(DEVICE)
         optimizer  = optim.AdamW(self.model.parameters(), lr=self.lr, weight_decay=1e-4)
         scheduler  = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=self.epochs)

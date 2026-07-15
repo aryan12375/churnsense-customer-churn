@@ -21,13 +21,16 @@ export default function App() {
   const [sortKey, setSortKey]         = useState("churn_prob");
   const [sortDir, setSortDir]         = useState("desc");
 
-  // Load report data — tries /reports/high_risk_customers.json, falls back to mock
+  // Load the generated SHAP report, falling back when it is absent or stale.
   useEffect(() => {
     const loadData = async () => {
       try {
-        const res = await fetch("/reports/high_risk_customers.json");
+        const res = await fetch("/high_risk_customers.json");
         if (!res.ok) throw new Error("Using mock data");
         const json = await res.json();
+        if (!json || !Array.isArray(json.customers)) {
+          throw new Error("Report schema is not compatible with the dashboard");
+        }
         setData(json);
       } catch {
         // Development fallback — rich mock dataset

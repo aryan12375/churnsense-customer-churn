@@ -11,8 +11,8 @@ Produces:
   5. High-risk customer report — top-N at-risk customers with SHAP breakdowns
 
 Usage:
-    python src/shap_explain.py
-    python src/shap_explain.py --top-n 20 --export-html
+    python -m src.shap_explain
+    python -m src.shap_explain --top-n 20 --export-html
 """
 
 import argparse
@@ -211,7 +211,7 @@ class ShapExplainer:
             s_vals    = sv[:, idx]
 
             ax.set_facecolor(BG_PANEL)
-            sc = ax.scatter(
+            ax.scatter(
                 x_vals, s_vals,
                 c=s_vals, cmap="RdYlGn_r",
                 alpha=0.4, s=12, linewidths=0,

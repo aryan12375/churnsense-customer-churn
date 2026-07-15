@@ -26,15 +26,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-cov ruff
+          pip install pytest ruff
 
       - name: Lint with ruff
         run: ruff check src/
 
       - name: Run unit tests
-        run: |
-          pytest tests/ -v --cov=src --cov-report=xml
-        continue-on-error: true   # Tests need the dataset — skip gracefully in CI
+        run: pytest tests/ -v
 
   dashboard-build:
     runs-on: ubuntu-latest
