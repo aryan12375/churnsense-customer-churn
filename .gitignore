@@ -28,6 +28,7 @@ env/
 # ML artifacts — large files, regenerate from pipeline
 models/*.pkl
 models/*.pt
+models/feature_baseline.json
 models/versions/
 !models/.gitkeep
 

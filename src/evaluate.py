@@ -8,18 +8,17 @@ import logging
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
-import seaborn as sns
 import pandas as pd
-
+import seaborn as sns
+from matplotlib import gridspec
 from sklearn.metrics import (
+    average_precision_score,
     classification_report,
     confusion_matrix,
     f1_score,
     precision_recall_curve,
     roc_auc_score,
     roc_curve,
-    average_precision_score,
 )
 
 logger = logging.getLogger(__name__)
@@ -114,6 +113,7 @@ class ModelEvaluator:
 
 if __name__ == "__main__":
     import joblib
+
     from src.preprocessing import ChurnPreprocessor
 
     prep = ChurnPreprocessor()

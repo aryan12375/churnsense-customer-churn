@@ -27,12 +27,10 @@ Usage:
 
 import logging
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.optim as optim
+from torch import nn, optim
 from torch.utils.data import DataLoader, TensorDataset
 
 logger = logging.getLogger(__name__)
@@ -132,7 +130,7 @@ class ANNChurnModel:
         self.lr           = lr
         self.patience     = patience
         self.val_fraction = val_fraction
-        self.model: Optional[_ChurnNet] = None
+        self.model: _ChurnNet | None = None
         self.history: dict = {"train_loss": [], "val_loss": []}
 
     # ── Sklearn interface ──────────────────────────────────────────────────────

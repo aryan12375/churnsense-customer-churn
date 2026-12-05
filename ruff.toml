@@ -1,0 +1,2 @@
+# Keep lint suggestions compatible with the oldest supported Python (CI matrix: 3.10, 3.11).
+target-version = "py310"

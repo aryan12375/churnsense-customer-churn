@@ -26,7 +26,7 @@ import json
 import logging
 import shutil
 import warnings
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -128,7 +128,14 @@ class DriftMonitor:
         """
         if not self.baseline_path.exists():
             logger.warning("No baseline found. Run with --save-baseline first.")
-            return {"status": "no_baseline", "psi_scores": {}}
+            return {
+                "status":          "no_baseline",
+                "max_psi":         0.0,
+                "n_warning_features":  0,
+                "n_critical_features": 0,
+                "recommendation":  "save_baseline",
+                "psi_scores":      {},
+            }
 
         baseline = json.loads(self.baseline_path.read_text())
 
@@ -164,7 +171,7 @@ class DriftMonitor:
             "n_critical_features": n_critical,
             "recommendation":  recommendation,
             "psi_scores":      psi_scores,
-            "checked_at":      datetime.utcnow().isoformat() + "Z",
+            "checked_at":      datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
         }
 
         # Log summary
@@ -208,7 +215,7 @@ class ModelVersioner:
             # Archive current champion before replacing
             current = Path("models/champion.pkl")
             if current.exists():
-                ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+                ts = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S")
                 archive = VERSIONS_DIR / f"champion_{ts}.pkl"
                 shutil.copy(current, archive)
                 logger.info(f"Archived old champion → {archive}")
@@ -242,10 +249,16 @@ class RetrainingPipeline:
         self.drift_monitor = DriftMonitor()
         self.versioner     = ModelVersioner()
 
+    def save_baseline(self, csv_path: str) -> None:
+        from src.preprocessing import ChurnPreprocessor
+        prep = ChurnPreprocessor()
+        X_train, _, _, _, feature_names = prep.run(csv_path, apply_smote=False, save_artifacts=False)  # real, un-resampled distribution
+        self.drift_monitor.save_baseline(X_train, feature_names)
+
     def check_drift_only(self, csv_path: str) -> dict:
         from src.preprocessing import ChurnPreprocessor
         prep = ChurnPreprocessor()
-        _, X_test, _, _, feature_names = prep.run(csv_path)
+        _, X_test, _, _, feature_names = prep.run(csv_path, save_artifacts=False)
         return self.drift_monitor.check_drift(X_test, feature_names)
 
     def run(self, csv_path: str, force: bool = False) -> None:
@@ -256,7 +269,7 @@ class RetrainingPipeline:
 
         # 1. Check drift
         prep = ChurnPreprocessor()
-        _, X_test, _, y_test, feature_names = prep.run(csv_path)
+        _, X_test, _, _y_test, feature_names = prep.run(csv_path)
         drift = self.drift_monitor.check_drift(X_test, feature_names)
 
         if not force and drift["recommendation"] == "ok":
@@ -285,7 +298,7 @@ class RetrainingPipeline:
 
             # 5. Save drift + retrain record
             record = {
-                "retrained_at":  datetime.utcnow().isoformat() + "Z",
+                "retrained_at":  datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
                 "trigger":       "drift" if not force else "manual",
                 "drift_status":  drift["status"],
                 "max_psi":       drift["max_psi"],
@@ -313,6 +326,8 @@ if __name__ == "__main__":
     parser.add_argument("--retrain",       action="store_true", help="Run full retrain pipeline")
     parser.add_argument("--force",         action="store_true", help="Force retrain even if no drift")
     parser.add_argument("--list-versions", action="store_true", help="List archived model versions")
+    parser.add_argument("--save-baseline", action="store_true",
+                        help="Save the training feature distribution used for drift checks")
     args = parser.parse_args()
 
     pipeline = RetrainingPipeline()
@@ -322,6 +337,9 @@ if __name__ == "__main__":
         print(f"\n{len(versions)} archived versions:")
         for v in versions:
             print(f"  {v['path']}")
+
+    elif args.save_baseline:
+        pipeline.save_baseline(args.data)
 
     elif args.check_drift:
         result = pipeline.check_drift_only(args.data)

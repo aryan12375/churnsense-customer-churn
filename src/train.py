@@ -21,20 +21,20 @@ import json
 import logging
 import time
 import warnings
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
 import mlflow
 import mlflow.sklearn
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
 
-from src.preprocessing import ChurnPreprocessor
 from src.evaluate import ModelEvaluator
+from src.preprocessing import ChurnPreprocessor
 
 warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
@@ -149,7 +149,7 @@ class ChurnTrainer:
             self.results["ANN"] = metrics
             logger.info(f"  → ROC-AUC={metrics['roc_auc']:.4f}  F1={metrics['f1']:.4f}  ({elapsed:.1f}s)")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - ANN is optional; never abort the run
             logger.warning(f"ANN training failed (PyTorch not available?): {e}")
 
     def _select_champion(self) -> None:
@@ -236,7 +236,7 @@ class ChurnTrainer:
     def _save_champion_metadata(self, feature_names: list[str]) -> None:
         meta = {
             "champion": self.champion_name,
-            "trained_at": datetime.utcnow().isoformat() + "Z",
+            "trained_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
             "metrics": self.results.get(self.champion_name, {}),
             "feature_count": len(feature_names),
             "all_results": self.results,

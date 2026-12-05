@@ -22,10 +22,10 @@ import warnings
 from pathlib import Path
 
 import joblib
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 import shap
 
 from src.preprocessing import ChurnPreprocessor
@@ -64,7 +64,7 @@ class ShapExplainer:
     ) -> None:
         # ── Load data and model ────────────────────────────────────────────
         prep = ChurnPreprocessor()
-        _, X_test, _, y_test, feature_names = prep.run(csv_path)
+        X_train, X_test, _, y_test, feature_names = prep.run(csv_path)
         self.feature_names = feature_names
 
         champion = joblib.load(MODELS_DIR / "champion.pkl")
@@ -72,14 +72,16 @@ class ShapExplainer:
 
         # ── Build SHAP explainer ───────────────────────────────────────────
         logger.info("Computing SHAP values (this may take ~30s)...")
-        self.explainer = shap.TreeExplainer(champion)
+        self.explainer = self._build_explainer(champion, X_train)
         self.shap_values = self.explainer.shap_values(X_test)
 
-        # shap_values is (n_samples, n_features) for binary classification
+        # Normalise to (n_samples, n_features) for the positive (churn) class
         if isinstance(self.shap_values, list):
             sv = self.shap_values[1]   # positive class
         else:
-            sv = self.shap_values
+            sv = np.asarray(self.shap_values)
+            if sv.ndim == 3:           # (n_samples, n_features, n_classes)
+                sv = sv[:, :, 1]
 
         # ── Generate all plots ─────────────────────────────────────────────
         self._plot_summary_beeswarm(sv, X_test)
@@ -96,13 +98,28 @@ class ShapExplainer:
     # Plot: summary beeswarm
     # ──────────────────────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _build_explainer(model, X_background: np.ndarray):
+        """Pick a SHAP explainer that supports the champion's model family."""
+        try:
+            return shap.TreeExplainer(model)
+        except Exception as exc:  # noqa: BLE001 - not a tree model; try the next family
+            logger.info(f"TreeExplainer unsupported for {type(model).__name__}: {exc}")
+        background = shap.sample(X_background, 200, random_state=42)
+        if hasattr(model, "coef_"):
+            logger.info("Champion is linear — using shap.LinearExplainer")
+            return shap.LinearExplainer(model, background)
+        logger.info("Using model-agnostic shap.KernelExplainer (slower)")
+        return shap.KernelExplainer(model.predict_proba, shap.kmeans(background, 25))
+
+    # ──────────────────────────────────────────────────────────────────────────
     def _plot_summary_beeswarm(self, sv: np.ndarray, X_test: np.ndarray) -> None:
         """
         Beeswarm plot: each dot = one customer.
         x-axis = SHAP value (impact on churn probability).
         Color = feature value (red = high, blue = low).
         """
-        fig, ax = plt.subplots(figsize=(12, 10), facecolor=BG_DARK)
+        _fig, ax = plt.subplots(figsize=(12, 10), facecolor=BG_DARK)
         ax.set_facecolor(BG_PANEL)
 
         shap.summary_plot(
@@ -249,10 +266,11 @@ class ShapExplainer:
         Identify the top-N highest-risk customers and explain each one.
         Saves a JSON report that the dashboard reads.
         """
+        y_test = np.asarray(y_test)   # positional indexing below (may be a Series)
+
         # Expected value + sum of SHAP values ≈ log-odds → convert to probability
-        base_val   = self.explainer.expected_value
-        if isinstance(base_val, (list, np.ndarray)):
-            base_val = base_val[1]
+        # (last entry = positive class when the explainer returns one per class)
+        base_val   = float(np.atleast_1d(self.explainer.expected_value)[-1])
 
         log_odds   = base_val + sv.sum(axis=1)
         churn_prob = 1 / (1 + np.exp(-log_odds))
@@ -292,7 +310,7 @@ class ShapExplainer:
 
         report = {
             "generated_at": pd.Timestamp.utcnow().isoformat(),
-            "total_customers_scored": int(len(churn_prob)),
+            "total_customers_scored": len(churn_prob),
             "high_risk_threshold": 0.65,
             "customers": customers,
         }
@@ -309,13 +327,10 @@ class ShapExplainer:
     def _export_force_plots_html(
         self, sv: np.ndarray, X_test: np.ndarray, top_n: int = 5
     ) -> None:
-        base_val = self.explainer.expected_value
-        if isinstance(base_val, (list, np.ndarray)):
-            base_val = base_val[1]
+        base_val = float(np.atleast_1d(self.explainer.expected_value)[-1])
 
         names = self._clean_names(self.feature_names)
 
-        shap.initjs()
         log_odds  = base_val + sv.sum(axis=1)
         top_idxs  = np.argsort(log_odds)[::-1][:top_n]
 
@@ -337,7 +352,7 @@ class ShapExplainer:
         full_html += "</body></html>"
 
         out = REPORTS_DIR / "shap_force_plots.html"
-        out.write_text(full_html)
+        out.write_text(full_html, encoding="utf-8")
         logger.info(f"Saved interactive SHAP plots → {out}")
 
     # ──────────────────────────────────────────────────────────────────────────

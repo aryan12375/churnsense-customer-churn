@@ -89,7 +89,8 @@ python -m src.train
 # Step 2 — Generate SHAP visualisations
 python -m src.shap_explain
 
-# Step 3 — (Optional) Trigger manual retrain with drift check
+# Step 3 — (Optional) Drift monitoring: save the baseline once, then check
+python -m src.mlops_pipeline --save-baseline
 python -m src.mlops_pipeline --check-drift
 ```
 
